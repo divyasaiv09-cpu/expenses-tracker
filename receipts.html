@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Expense Tracker with Monthly Receipts</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f7fa;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 30px auto;
+        }
+        #categorySearch {
+            width: 100%;
+            padding: 12px 20px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            outline: none;
+            transition: all 0.3s;
+        }
+        #categorySearch:focus {
+            border-color: #42a5f5;
+            box-shadow: 0 2px 10px rgba(66, 165, 245, 0.2);
+        }
+        .category-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .category {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: relative;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .category:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: #42a5f5;
+        }
+        .file {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            margin: 8px 0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .file:hover {
+            background-color: #f8f9fa;
+            border-color: #bbdefb;
+        }
+        .file-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .preview-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            display: none;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background-color: #42a5f5;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #1e88e5;
+        }
+        button.secondary {
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        button.secondary:hover {
+            background-color: #e0e0e0;
+        }
+        input[type="text"], input[type="file"], select {
+            padding: 10px;
+            width: 100%;
+            margin: 10px 0;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .receipt-icon {
+            color: #42a5f5;
+            font-size: 18px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+        }
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #777;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .month-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .month-option {
+            padding: 15px;
+            text-align: center;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .month-option:hover {
+            background-color: #e0e0e0;
+        }
+        .month-option.current {
+            background-color: #42a5f5;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>Expense Tracker</h1>
+    
+    <div class="search-container">
+        <input type="text" id="categorySearch" placeholder="Search categories...">
+    </div>
+    
+    <div class="category-list" id="categoryList">
+        <div class="category" data-category="Housing (Rent/Mortgage)" onclick="openMonthSelection('Housing (Rent/Mortgage)')">
+            <div>🏠 Housing (Rent/Mortgage)</div>
+        </div>
+        <div class="category" data-category="Food" onclick="openMonthSelection('Food')">
+            <div>🍎 Food</div>
+        </div>
+        <div class="category" data-category="Transportation" onclick="openMonthSelection('Transportation')">
+            <div>🚗 Transportation</div>
+        </div>
+        <div class="category" data-category="Utilities" onclick="openMonthSelection('Utilities')">
+            <div>💡 Utilities</div>
+        </div>
+        <div class="category" data-category="Healthcare" onclick="openMonthSelection('Healthcare')">
+            <div>🏥 Healthcare</div>
+        </div>
+        <div class="category" data-category="Entertainment" onclick="openMonthSelection('Entertainment')">
+            <div>🎬 Entertainment</div>
+        </div>
+        <div class="category" data-category="Shopping" onclick="openMonthSelection('Shopping')">
+            <div>🛍️ Shopping</div>
+        </div>
+        <div class="category" data-category="Debt Payments" onclick="openMonthSelection('Debt Payments')">
+            <div>💳 Debt Payments</div>
+        </div>
+        <div class="category" data-category="Savings/Investments" onclick="openMonthSelection('Savings/Investments')">
+            <div>💰 Savings/Investments</div>
+        </div>
+    </div>
+
+    <!-- Month Selection Modal -->
+    <div id="monthModal" class="modal">
+        <div class="modal-content">
+            <div class="category-header">
+                <h2 id="monthModalTitle">Select Month</h2>
+                <button class="close-btn" onclick="closeModal('monthModal')">&times;</button>
+            </div>
+            <div class="month-grid" id="monthGrid">
+                <!-- Months will be added here dynamically -->
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button onclick="showAddMonthModal()">+ Add New Month</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Month Modal -->
+    <div id="addMonthModal" class="modal">
+        <div class="modal-content">
+            <h2>Add New Month</h2>
+            <select id="monthSelect">
+                <option value="0">January</option>
+                <option value="1">February</option>
+                <option value="2">March</option>
+                <option value="3">April</option>
+                <option value="4">May</option>
+                <option value="5">June</option>
+                <option value="6">July</option>
+                <option value="7">August</option>
+                <option value="8">September</option>
+                <option value="9">October</option>
+                <option value="10">November</option>
+                <option value="11">December</option>
+            </select>
+            <input type="number" id="yearInput" placeholder="Year" min="2000" max="2100" value="2023">
+            <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                <button class="secondary" onclick="closeModal('addMonthModal')">Cancel</button>
+                <button onclick="addMonth()">Add Month</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Folder Contents Modal -->
+    <div id="folderModal" class="modal">
+        <div class="modal-content">
+            <div class="category-header">
+                <h2 id="folderTitle">Category</h2>
+                <button class="close-btn" onclick="closeModal('folderModal')">&times;</button>
+            </div>
+            <div id="fileList">
+                <div class="empty-state">No expenses added yet</div>
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button onclick="showAddFileModal()">+ Add Expense</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Expense Modal -->
+    <div id="addFileModal" class="modal">
+        <div class="modal-content">
+            <h2>Add New Expense</h2>
+            <input type="text" id="fileName" placeholder="Expense name (e.g., 'March Rent Payment')" autofocus>
+            <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                <button class="secondary" onclick="closeModal('addFileModal')">Cancel</button>
+                <button onclick="addFile()">Add Expense</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Upload Modal -->
+    <div id="uploadImageModal" class="modal">
+        <div class="modal-content">
+            <h2 id="fileTitle">Upload Receipt</h2>
+            <p id="currentFileName" style="margin-bottom: 20px;"></p>
+            <input type="file" id="imageUpload" accept="image/*">
+            
+            <div class="preview-container">
+                <img id="previewImage" class="preview-image" alt="Receipt preview">
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                <button class="secondary" onclick="closeModal('uploadImageModal')">Cancel</button>
+                <button onclick="uploadImage()">Upload Receipt</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFolder = '';
+        let currentFile = '';
+        let currentMonth = '';
+        const filesDatabase = {
+            'Housing (Rent/Mortgage)': {},
+            'Food': {},
+            'Transportation': {},
+            'Utilities': {},
+            'Healthcare': {},
+            'Entertainment': {},
+            'Shopping': {},
+            'Debt Payments': {},
+            'Savings/Investments': {}
+        };
+
+        // Helper functions
+        function getMonthName(monthIndex) {
+            const months = ["January", "February", "March", "April", "May", "June", 
+                          "July", "August", "September", "October", "November", "December"];
+            return months[monthIndex];
+        }
+
+        function getMonthKey(monthIndex, year) {
+            return `${getMonthName(monthIndex)}-${year}`;
+        }
+
+        function getCurrentMonthKey() {
+            const now = new Date();
+            return getMonthKey(now.getMonth(), now.getFullYear());
+        }
+
+        // Month selection
+        function openMonthSelection(folderName) {
+            currentFolder = folderName;
+            document.getElementById('monthModalTitle').textContent = `Select Month for ${folderName}`;
+            
+            const monthGrid = document.getElementById('monthGrid');
+            monthGrid.innerHTML = '';
+            
+            const months = Object.keys(filesDatabase[folderName]);
+            const currentMonthKey = getCurrentMonthKey();
+            
+            if (months.length === 0) {
+                // If no months exist, create current month
+                filesDatabase[folderName][currentMonthKey] = [];
+                months.push(currentMonthKey);
+            }
+            
+            // Sort months by year and month (newest first)
+            months.sort((a, b) => {
+                const [aMonth, aYear] = a.split('-');
+                const [bMonth, bYear] = b.split('-');
+                const monthIndex = month => ["January","February","March","April","May","June",
+                                           "July","August","September","October","November","December"].indexOf(month);
+                if (aYear !== bYear) return bYear - aYear;
+                return monthIndex(bMonth) - monthIndex(aMonth);
+            });
+            
+            months.forEach(month => {
+                const monthOption = document.createElement('div');
+                monthOption.className = 'month-option';
+                monthOption.textContent = month;
+                if (month === currentMonthKey) {
+                    monthOption.classList.add('current');
+                }
+                monthOption.onclick = () => {
+                    currentMonth = month;
+                    openFolder(folderName, month);
+                    closeModal('monthModal');
+                };
+                monthGrid.appendChild(monthOption);
+            });
+            
+            document.getElementById('monthModal').style.display = 'flex';
+        }
+
+        function showAddMonthModal() {
+            const now = new Date();
+            document.getElementById('monthSelect').value = now.getMonth();
+            document.getElementById('yearInput').value = now.getFullYear();
+            document.getElementById('addMonthModal').style.display = 'flex';
+        }
+
+        function addMonth() {
+            const monthIndex = parseInt(document.getElementById('monthSelect').value);
+            const year = parseInt(document.getElementById('yearInput').value);
+            
+            if (isNaN(year)) {
+                alert('Please enter a valid year');
+                return;
+            }
+            
+            const monthKey = getMonthKey(monthIndex, year);
+            
+            if (!filesDatabase[currentFolder][monthKey]) {
+                filesDatabase[currentFolder][monthKey] = [];
+                closeModal('addMonthModal');
+                openMonthSelection(currentFolder);
+            } else {
+                alert('This month already exists');
+            }
+        }
+
+        // Folder and file management
+        function openFolder(folderName, month) {
+            currentFolder = folderName;
+            currentMonth = month;
+            document.getElementById('folderTitle').textContent = `${folderName} - ${month}`;
+            
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+            
+            if (filesDatabase[folderName][month].length === 0) {
+                fileList.innerHTML = '<div class="empty-state">No expenses added yet</div>';
+            } else {
+                filesDatabase[folderName][month].forEach((file, index) => {
+                    const fileElement = document.createElement('div');
+                    fileElement.className = 'file';
+                    
+                    const fileInfo = document.createElement('div');
+                    fileInfo.textContent = file.name;
+                    
+                    const fileActions = document.createElement('div');
+                    fileActions.className = 'file-actions';
+                    
+                    if (file.image) {
+                        const viewBtn = document.createElement('button');
+                        viewBtn.className = 'secondary';
+                        viewBtn.innerHTML = '<span class="receipt-icon">📷</span> View';
+                        viewBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            viewReceipt(folderName, month, file.name);
+                        };
+                        fileActions.appendChild(viewBtn);
+                    }
+                    
+                    const uploadBtn = document.createElement('button');
+                    uploadBtn.className = file.image ? 'secondary' : '';
+                    uploadBtn.textContent = file.image ? 'Update Receipt' : 'Add Receipt';
+                    uploadBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        openFile(folderName, month, file.name);
+                    };
+                    fileActions.appendChild(uploadBtn);
+                    
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'secondary';
+                    deleteBtn.innerHTML = '&times;';
+                    deleteBtn.style.padding = '5px 10px';
+                    deleteBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        if (confirm(`Delete expense "${file.name}"?`)) {
+                            filesDatabase[folderName][month].splice(index, 1);
+                            openFolder(folderName, month);
+                        }
+                    };
+                    fileActions.appendChild(deleteBtn);
+                    
+                    fileElement.appendChild(fileInfo);
+                    fileElement.appendChild(fileActions);
+                    fileList.appendChild(fileElement);
+                });
+            }
+            
+            document.getElementById('folderModal').style.display = 'flex';
+        }
+
+        function viewReceipt(folderName, month, fileName) {
+            const file = filesDatabase[folderName][month].find(f => f.name === fileName);
+            if (file && file.image) {
+                document.getElementById('currentFileName').textContent = fileName;
+                document.getElementById('fileTitle').textContent = 'Receipt for ' + fileName;
+                document.getElementById('previewImage').src = file.image;
+                document.getElementById('previewImage').style.display = 'block';
+                document.getElementById('imageUpload').style.display = 'none';
+                document.querySelector('#uploadImageModal button').style.display = 'none';
+                document.getElementById('uploadImageModal').style.display = 'flex';
+            }
+        }
+
+        function showAddFileModal() {
+            document.getElementById('fileName').value = '';
+            document.getElementById('addFileModal').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('fileName').focus();
+            }, 100);
+        }
+
+        function addFile() {
+            const fileName = document.getElementById('fileName').value.trim();
+            if (fileName) {
+                if (!filesDatabase[currentFolder][currentMonth]) {
+                    filesDatabase[currentFolder][currentMonth] = [];
+                }
+                
+                // Check if expense already exists
+                const exists = filesDatabase[currentFolder][currentMonth].some(f => f.name === fileName);
+                if (exists) {
+                    alert('An expense with this name already exists');
+                    return;
+                }
+                
+                filesDatabase[currentFolder][currentMonth].push({
+                    name: fileName,
+                    image: null,
+                    date: new Date().toLocaleDateString()
+                });
+                openFolder(currentFolder, currentMonth);
+                closeModal('addFileModal');
+            } else {
+                alert('Please enter a name for the expense');
+            }
+        }
+
+        function openFile(folderName, month, fileName) {
+            currentFile = fileName;
+            currentMonth = month;
+            document.getElementById('currentFileName').textContent = fileName;
+            document.getElementById('fileTitle').textContent = 'Upload Receipt for ' + fileName;
+            document.getElementById('imageUpload').value = '';
+            document.getElementById('imageUpload').style.display = 'block';
+            document.getElementById('previewImage').style.display = 'none';
+            document.querySelector('#uploadImageModal button').style.display = 'block';
+            
+            // Check if file already has an image
+            const file = filesDatabase[folderName][month].find(f => f.name === fileName);
+            if (file && file.image) {
+                document.getElementById('previewImage').src = file.image;
+            }
+            
+            document.getElementById('uploadImageModal').style.display = 'flex';
+        }
+
+        function uploadImage() {
+            const input = document.getElementById('imageUpload');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const file = filesDatabase[currentFolder][currentMonth].find(f => f.name === currentFile);
+                    if (file) {
+                        file.image = e.target.result;
+                        file.receiptDate = new Date().toLocaleDateString();
+                        openFolder(currentFolder, currentMonth);
+                        closeModal('uploadImageModal');
+                    }
+                };
+                reader.readAsDataURL(input.files[0]);
+            } else {
+                alert('Please select a receipt image to upload');
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Preview image when file selected
+        document.getElementById('imageUpload').addEventListener('change', function() {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewImage').src = e.target.result;
+                document.getElementById('previewImage').style.display = 'block';
+            };
+            if (this.files[0]) {
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        // Initialize with current month for each category
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentMonthKey = getCurrentMonthKey();
+            Object.keys(filesDatabase).forEach(category => {
+                if (Object.keys(filesDatabase[category]).length === 0) {
+                    filesDatabase[category][currentMonthKey] = [];
+                }
+            });
+        });
+    </script>
+</body>
+</html>
